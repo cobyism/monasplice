@@ -1,0 +1,22 @@
+# Push a tag (v0.1.0) to build the Monasplice families and attach them to a GitHub release.
+name: release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: ./build-radon-var.zsh
+      - run: ./build-radon-nfm.zsh
+      - run: uv run --with pytest --with fonttools pytest -q
+      - run: ./package.zsh "$GITHUB_REF_NAME"
+      - run: gh release create "$GITHUB_REF_NAME" dist/release/*.zip --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
